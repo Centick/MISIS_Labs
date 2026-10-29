@@ -4,7 +4,7 @@
     {
         public static void Main(string[] args)
         {
-            Task5.Run();
+            Task1.Run();
         }
     }
 }

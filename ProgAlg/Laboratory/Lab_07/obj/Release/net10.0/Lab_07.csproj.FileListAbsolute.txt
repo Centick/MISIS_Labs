@@ -1,0 +1,15 @@
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\bin\Release\net10.0\Lab_07.exe
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\bin\Release\net10.0\Lab_07.deps.json
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\bin\Release\net10.0\Lab_07.runtimeconfig.json
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\bin\Release\net10.0\Lab_07.dll
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\bin\Release\net10.0\Lab_07.pdb
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.GeneratedMSBuildEditorConfig.editorconfig
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.AssemblyInfoInputs.cache
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.AssemblyInfo.cs
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.csproj.CoreCompileInputs.cache
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.sourcelink.json
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.dll
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\refint\Lab_07.dll
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.pdb
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\Lab_07.genruntimeconfig.cache
+D:\Projects\MISIS_Labs\ProgAlg\Laboratory\Lab_07\obj\Release\net10.0\ref\Lab_07.dll

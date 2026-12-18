@@ -14,10 +14,14 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
 <<<<<<< HEAD
+<<<<<<< HEAD
 [assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5ab16d875efe370550e57b07ae33f6de671b0909")]
 =======
 [assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+663a6505403416d6869e582fd8231918e09b7faa")]
 >>>>>>> 935e3eb174d8e1b545b5bf24dd791866744a2957
+=======
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+55e1adfc6d3d5830e9863acf26ec3660f69feb81")]
+>>>>>>> bf6e56cc2547c8f720f4a38ca56af635ac96baec
 [assembly: System.Reflection.AssemblyProductAttribute("firstLevel")]
 [assembly: System.Reflection.AssemblyTitleAttribute("firstLevel")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

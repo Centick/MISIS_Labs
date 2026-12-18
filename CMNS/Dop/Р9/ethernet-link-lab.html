@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Диагностика Ethernet · Р9</title>
+<style>
+    #ethernet-r9 { display:grid; gap:.8rem; padding:0 .15rem .3rem; color:var(--foreground); }
+    #ethernet-r9 h2,#ethernet-r9 h3,#ethernet-r9 p { margin:0; }
+    #ethernet-r9 .er-caption { color:var(--muted-foreground); }
+    #ethernet-r9 .er-heading { padding-right:5.6rem; }
+    #ethernet-r9 .er-link { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr); align-items:center; gap:.45rem; text-align:center; }
+    #ethernet-r9 .er-end { min-width:0; font-weight:500; overflow-wrap:anywhere; }
+    #ethernet-r9 .er-line { display:grid; gap:.26rem; }
+    #ethernet-r9 .er-line svg { width:100%; height:40px; display:block; overflow:visible; }
+    #ethernet-r9 .er-line path { fill:none; stroke:var(--viz-series-1); stroke-width:1.8; vector-effect:non-scaling-stroke; }
+    #ethernet-r9 .er-line g.er-broken path { stroke:var(--destructive); }
+    #ethernet-r9 .er-pairs { display:flex; flex-wrap:wrap; gap:.35rem; }
+    #ethernet-r9 .er-pair-group { display:grid; gap:.36rem; }
+    #ethernet-r9 .er-summary { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:baseline; }
+    #ethernet-r9 .er-result { font-weight:500; }
+    #ethernet-r9 .er-status { min-height:1.5em; }
+    #ethernet-r9 .er-run { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; text-align:center; }
+    #ethernet-r9 .er-run div { display:grid; align-content:start; gap:.3rem; }
+    #ethernet-r9 .er-run output { font-weight:500; }
+    #ethernet-r9 .er-resolution { display:grid; gap:.4rem; }
+    #ethernet-r9 details { margin-top:.15rem; }
+    #ethernet-r9 details summary { color:var(--foreground); }
+    #ethernet-r9 [hidden] { display:none !important; }
+  </style>
+<style>
+  :root {
+    --foreground: #11274e; --muted-foreground: #4c6281;
+    --viz-series-1: #215de0; --destructive: #bd2949;
+    --border: #d4e0f3; --blue: #154bd3; --navy: #0a2057;
+    --paper: #fff; --soft: #eff5ff;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    color: var(--foreground);
+    background: #eaf1fd;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: clamp(12px, 3.5vw, 42px); }
+  #ethernet-r9 {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 1000px; margin: 0 auto; position: relative;
+    padding: 0 clamp(16px, 4vw, 44px) 28px;
+    gap: 13px; background: var(--paper); border: 1px solid var(--border);
+    border-radius: 24px; box-shadow: 0 20px 65px #12376920; overflow: hidden;
+  }
+  #ethernet-r9 .er-heading {
+    margin: 0 calc(-1 * clamp(16px, 4vw, 44px)) 10px;
+    padding: clamp(23px, 5vw, 50px) clamp(16px, 4vw, 44px);
+    color: white;
+    background: radial-gradient(closest-side at 87% 46%, transparent 44%, #357ef5 45% 48%, transparent 49% 62%, #2564e1 63% 66%, transparent 67%) right -25px center/330px 330px no-repeat, linear-gradient(117deg, #0a2057, #163d9b);
+  }
+  #ethernet-r9 .er-heading h2 { max-width: 740px; font-size: clamp(27px, 4vw, 43px); line-height: 1.12; letter-spacing: -.025em; }
+  #ethernet-r9 .er-heading .er-caption { margin-top: 10px; color: #d5e5ff; font-size: 15px; }
+  #ethernet-r9 .form-label, #ethernet-r9 #er-pairs-label { font-weight: 700; }
+  #ethernet-r9 .form-select { width: 100%; min-height: 44px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--border); color: var(--foreground); background: var(--soft); font: inherit; }
+  #ethernet-r9 .er-link {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 2.2fr) minmax(0, .9fr);
+    gap: 10px; min-height: 152px; padding: 14px;
+    background: linear-gradient(135deg,#f5f8ff,#eaf2ff);
+    border: 1px solid var(--border); border-radius: 15px;
+  }
+  #ethernet-r9 .er-end { font-weight: 700; overflow-wrap: normal; font-size: clamp(11px, 2vw, 16px); }
+  #ethernet-r9 .er-end::before { content: ""; display: block; margin: 0 auto 8px; width: 36px; height: 23px; border: 2px solid var(--blue); border-radius: 5px; background: linear-gradient(145deg,#dbeaff,#fdfdff); box-shadow: 0 3px 0 #bfd3fb; }
+  #ethernet-r9 .er-end:last-child::before { height: 17px; background: radial-gradient(circle, #215de0 0 2px, transparent 3px) center/10px 8px repeat-x, #e1edff; }
+  #ethernet-r9 .er-line { gap: 8px; min-width: 0; align-content: center; }
+  #ethernet-r9 .er-line span { font-size: 13px; font-weight: 700; }
+  #ethernet-r9 .er-line svg { height: 73px; }
+  #ethernet-r9 .er-line path { stroke-width: 2.2px; stroke-linecap: round; }
+  #ethernet-r9 .er-pair-group { gap: 8px; }
+  #ethernet-r9 .er-pairs { gap: 7px; }
+  #ethernet-r9 .btn { appearance: none; cursor: pointer; min-height: 42px; padding: 7px 15px; border-radius: 9px; border: 1px solid var(--border); background: var(--soft); font: inherit; font-weight: 650; color: var(--foreground); text-align: center; }
+  #ethernet-r9 .btn:hover { filter: brightness(.96); }
+  #ethernet-r9 .btn[aria-pressed="false"] { background: #fff0f2; border-color: #efb5c3; color: #9b1a39; }
+  #ethernet-r9 .btn-primary { background: var(--blue); border-color: var(--blue); color: white; }
+  #ethernet-r9 :is(button,select,summary):focus-visible { outline: 3px solid #497fff; outline-offset: 3px; }
+  #ethernet-r9 .text-small { font-size: 13px; line-height: 1.45; }
+  #ethernet-r9 .er-summary { padding: 12px 16px; align-items: center; border-radius: 13px; background: #e9f1ff; }
+  #ethernet-r9 .er-result { font-size: clamp(22px, 3vw, 31px); font-weight: 750; color: #123caa; }
+  #ethernet-r9 .er-status { min-height: 0; }
+  #ethernet-r9 .er-resolution { gap: 9px; }
+  #ethernet-r9 .er-run { gap: 8px; }
+  #ethernet-r9 .er-run div { gap: 4px; padding: 9px 5px; border: 1px solid var(--border); border-radius: 10px; background: #f9fbff; }
+  #ethernet-r9 .er-run output { font-weight: 700; }
+  #ethernet-r9 .tabular-nums { font-variant-numeric: tabular-nums; }
+  #ethernet-r9 #er-conclusion { padding: 10px 12px; border-left: 3px solid var(--blue); background: var(--soft); }
+  #ethernet-r9 details { border-top: 1px solid var(--border); padding-top: 11px; }
+  #ethernet-r9 summary { cursor: pointer; font-weight: 650; }
+  #ethernet-r9 table { margin-top: 10px; width: 100%; table-layout: fixed; border-collapse: collapse; }
+  #ethernet-r9 th, #ethernet-r9 td { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; overflow-wrap: anywhere; }
+  @media(max-width:560px) {
+    #ethernet-r9 { border-radius: 16px; }
+    #ethernet-r9 .er-heading { background: linear-gradient(117deg,#0a2057,#163d9b); }
+    #ethernet-r9 .er-link { gap: 5px; padding: 9px; }
+    #ethernet-r9 .er-line span, #ethernet-r9 .er-run .text-small, #ethernet-r9 th, #ethernet-r9 td { font-size: 12px; }
+    #ethernet-r9 .er-run output { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<section id="ethernet-r9" aria-label="Модель соединения Ethernet">
+  
+  <div class="er-heading">
+    <h2>Почему Ethernet работает на 100 Мбит/с</h2>
+    <p class="text-small er-caption">Модель одного проводного соединения</p>
+  </div>
+
+  <label class="form-label" for="er-case">Сценарий</label>
+  <select class="form-select" id="er-case">
+    <option value="cut">Обрыв пары 4–5</option>
+    <option value="port">Порт на 100 Мбит/с</option>
+    <option value="config">Настройка на 100 Мбит/с</option>
+    <option value="both">Обрыв пары 4–5 и порт на 100 Мбит/с</option>
+    <option value="ok">Исправное соединение</option>
+    <option value="custom" hidden>Своя комбинация</option>
+  </select>
+
+  <div class="er-link">
+    <span class="er-end">Компьютер</span>
+    <div class="er-line">
+      <span id="er-cable-label">Исходный кабель</span>
+      <svg id="er-wires" viewBox="0 0 132 44" preserveAspectRatio="none" role="img" aria-label="Четыре пары жил Ethernet">
+        <g data-wire="0"></g><g data-wire="1"></g><g data-wire="2"></g><g data-wire="3"></g>
+      </svg>
+    </div>
+    <span class="er-end">Коммутатор</span>
+  </div>
+
+  <div class="er-pair-group">
+    <span id="er-pairs-label">Пары исходного кабеля</span>
+    <div class="er-pairs" role="group" aria-labelledby="er-pairs-label">
+      <button class="btn" type="button" data-pair="0" aria-pressed="true">1–2 ✓</button>
+      <button class="btn" type="button" data-pair="1" aria-pressed="true">3–6 ✓</button>
+      <button class="btn" type="button" data-pair="2" aria-pressed="false">4–5 ×</button>
+      <button class="btn" type="button" data-pair="3" aria-pressed="true">7–8 ✓</button>
+    </div>
+    <p class="text-small er-caption">✓ цела · × обрыв · 100BASE-TX использует 1–2 и 3–6 · 1000BASE-T использует все четыре</p>
+  </div>
+
+  <div class="er-summary" aria-live="polite">
+    <span class="er-result tabular-nums" id="er-speed">100 Мбит/с</span>
+    <span class="er-status" id="er-reason">Гигабитному режиму нужна пара 4–5.</span>
+  </div>
+  <div class="viz-row">
+    <button class="btn btn-primary" id="er-next" type="button">Подключить исправный кабель B</button>
+  </div>
+  <div class="er-resolution">
+    <div class="er-run" aria-label="Результаты проверки А–B–А">
+      <div><span class="text-small er-caption">A · исходный</span><output class="tabular-nums" id="er-a1">100 Мбит/с</output></div>
+      <div><span class="text-small er-caption">B · исправный</span><output class="tabular-nums" id="er-b">—</output></div>
+      <div><span class="text-small er-caption">A · возвращён</span><output class="tabular-nums" id="er-a2">—</output></div>
+    </div>
+    <p id="er-conclusion" aria-live="polite" hidden></p>
+  </div>
+
+  <details>
+    <summary>Как получились 16 состояний кабеля</summary>
+    <table class="table table-sm">
+      <thead><tr><th scope="col">Обрывов</th><th scope="col">Оба режима</th><th scope="col">Только 100</th><th scope="col">Ни один</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0</th><td>1</td><td>0</td><td>0</td></tr>
+        <tr><th scope="row">1</th><td>0</td><td>2</td><td>2</td></tr>
+        <tr><th scope="row">2</th><td>0</td><td>1</td><td>5</td></tr>
+        <tr><th scope="row">3</th><td>0</td><td>0</td><td>4</td></tr>
+        <tr><th scope="row">4</th><td>0</td><td>0</td><td>1</td></tr>
+        <tr><th scope="row">Всего 16</th><td>1</td><td>3</td><td>12</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <script>
+    (() => {
+      const root = document.getElementById('ethernet-r9');
+      const get = id => root.querySelector('#er-' + id);
+      const labels = ['1–2', '3–6', '4–5', '7–8'];
+      const scenarios = {
+        cut: [11, null], port: [15, 'порт'], config: [15, 'настройка'],
+        both: [11, 'порт'], ok: [15, null]
+      };
+      const pairs = [...root.querySelectorAll('[data-pair]')];
+      const wires = [...root.querySelectorAll('[data-wire]')];
+      let [mask, cap] = scenarios.cut;
+      let step = 0;
+
+      function speed(bits) {
+        if ((bits & 3) !== 3) return 0;
+        return bits === 15 && !cap ? 1000 : 100;
+      }
+
+      function speedLabel(value) {
+        if (value === 1000) return '1 Гбит/с';
+        if (value === 100) return '100 Мбит/с';
+        return 'Нет связи*';
+      }
+
+      function drawWire(group, index, intact) {
+        group.classList.toggle('er-broken', !intact);
+        const y = 6 + index * 10;
+        const sections = intact ? [[0, 132]] : [[0, 58], [74, 132]];
+        const paths = [];
+        for (const offset of [-1, 1]) {
+          for (const [from, to] of sections) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const points = [];
+            for (let x = from; x <= to; x += 2) {
+              points.push((x === from ? 'M' : 'L') + x + ',' + (y + offset * 2.5 * Math.cos(x * Math.PI / 12)).toFixed(2));
+            }
+            path.setAttribute('d', points.join(' '));
+            paths.push(path);
+          }
+        }
+        group.replaceChildren(...paths);
+      }
+
+      function render() {
+        const bits = step === 1 ? 15 : mask;
+        const value = speed(bits);
+        get('speed').textContent = speedLabel(value);
+        get('cable-label').textContent = step === 1 ? 'Исправный кабель B' : step === 2 ? 'Исходный кабель A возвращён' : 'Исходный кабель A';
+        const broken = labels.filter((_, i) => !(bits & (1 << i)));
+        let reason = 'Все пары целы, оба порта допускают гигабит.';
+        if (value === 0) reason = '*В этой модели оборвана пара, нужная обоим режимам.';
+        else if (cap && broken.length) reason = 'Скорость ограничена портом, а в кабеле есть обрыв.';
+        else if (cap === 'порт') reason = 'Порт поддерживает максимум 100 Мбит/с.';
+        else if (cap === 'настройка') reason = 'В настройках задано 100 Мбит/с.';
+        else if (broken.length) reason = 'Гигабитному режиму нужны все четыре пары.';
+        get('reason').textContent = reason;
+        get('wires').setAttribute('aria-label', broken.length ? 'Обрыв пар: ' + broken.join(', ') : 'Все четыре пары целы');
+
+        pairs.forEach((button, i) => {
+          const intact = Boolean(mask & (1 << i));
+          button.textContent = labels[i] + (intact ? ' ✓' : ' ×');
+          button.setAttribute('aria-label', 'Пара ' + labels[i] + (intact ? ' цела. Нажми, чтобы оборвать' : ' оборвана. Нажми, чтобы восстановить'));
+          button.setAttribute('aria-pressed', String(intact));
+          drawWire(wires[i], i, Boolean(bits & (1 << i)));
+        });
+        get('a1').textContent = speedLabel(speed(mask));
+        get('b').textContent = step >= 1 ? speedLabel(speed(15)) : '—';
+        get('a2').textContent = step === 2 ? speedLabel(speed(mask)) : '—';
+        get('next').textContent = ['Подключить исправный кабель B', 'Вернуть исходный кабель A', 'Начать проверку заново'][step];
+        const conclusion = get('conclusion');
+        conclusion.hidden = step !== 2;
+        if (step === 2) {
+          if (speed(mask) !== speed(15)) conclusion.textContent = 'Показания изменились при замене кабеля. Проверяем исходный кабель и его контакты.';
+          else if (cap) conclusion.textContent = 'Скорость не изменилась. Проверяем порт и настройки. Предел в 100 Мбит/с может скрыть обрыв.';
+          else conclusion.textContent = 'Оба кабеля дают гигабит. В этом сценарии ограничение скорости не проявилось.';
+        }
+      }
+
+      get('case').addEventListener('change', event => {
+        const preset = scenarios[event.target.value];
+        if (!preset) return;
+        [mask, cap] = preset;
+        step = 0;
+        render();
+      });
+      pairs.forEach((button, i) => button.addEventListener('click', () => {
+        mask ^= 1 << i;
+        get('case').value = 'custom';
+        step = 0;
+        render();
+      }));
+      get('next').addEventListener('click', () => {
+        step = (step + 1) % 3;
+        render();
+      });
+      render();
+    })();
+  </script>
+</section>
+</body>
+</html>

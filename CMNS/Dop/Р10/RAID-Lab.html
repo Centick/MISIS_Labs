@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAID Lab — симулятор дисковых массивов</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1416;--panel:#172123;--border:#2e4142;--text:#f0f7f5;--muted:#aec3be;--mint:#9aeec6;--blue:#b9d1ff;--gold:#ffda90;--red:#ffb4ad}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 75% 0,#223630 0,transparent 58%),var(--bg);color:var(--text);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+main{width:min(1200px,100% - 44px);margin:45px auto 60px}
+header{margin-bottom:26px}
+.mark{color:var(--mint);font-size:14px;font-weight:650;letter-spacing:.04em}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(34px,6vw,63px);line-height:1.04;letter-spacing:-.055em;margin:8px 0 12px}
+h2{font-size:20px;letter-spacing:-.02em}h3{font-size:16px}
+.sub,.small,.muted{color:var(--muted)}.small{font-size:13px}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px;min-width:0}
+aside .section+ .section{border-top:1px solid var(--border);padding-top:17px;margin-top:17px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+button,.upload{color:var(--text);background:#243436;border:1px solid #405858;border-radius:8px;padding:8px 11px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;line-height:1.3}
+button:hover:not(:disabled),.upload:hover{border-color:var(--mint)}
+button:focus-visible,input:focus-visible,.upload:focus-within{outline:2px solid var(--mint);outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary,button[aria-pressed=true]{color:#10241d;background:var(--mint);border-color:var(--mint)}
+.danger{color:var(--red)}.replace{color:var(--mint)}
+.modes,.file-actions,.metrics{margin-top:11px}
+.file{font-weight:650;overflow-wrap:anywhere;margin:10px 0 3px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.metric{background:#101a1b;border:1px solid var(--border);border-radius:9px;padding:9px}
+.metric strong{display:block;color:var(--mint);font-size:19px}
+.workspace>.panel+.panel{margin-top:16px}
+.status{font-size:13px;padding:5px 9px;border-radius:20px;background:#243d31;color:var(--mint)}
+.status.degraded{color:var(--gold);background:#463b28}.status.down{color:var(--red);background:#462e2b}
+.table-frame{margin:14px 0 12px;overflow:auto}
+table{width:100%;border-spacing:5px;table-layout:fixed;min-width:540px}
+th,td{text-align:center;padding:5px 4px;vertical-align:middle}
+thead th{background:#202e30;border-radius:8px;font-size:13px;padding:9px 3px}
+th:first-child{width:63px;background:transparent;color:var(--muted)}
+th button{margin-top:5px;padding:5px 6px;font-size:12px}
+td{font:600 13px ui-monospace,Consolas,monospace;border-radius:6px;border:1px solid transparent}
+td.data,.key.data{background:#24473b;color:#b1f4d2}
+td.mirror,.key.mirror{background:#293c55;color:var(--blue)}
+td.parity,.key.parity{background:#473921;color:var(--gold)}
+td.padding,.key.padding{background:#233032;color:var(--muted)}
+td.failed,.key.failed{background:#3b2929;color:var(--red);border-color:#5d3e3a;text-decoration:line-through}
+.key{border-radius:4px;padding:2px 6px;font-size:12px}
+.pager{margin-top:12px}
+.result{margin:12px 0 9px;color:var(--muted)}
+.result.good{color:var(--mint)}.result.bad,.error{color:var(--red)}
+.log{padding-left:21px;margin:9px 0 0;color:var(--muted);font-size:14px}
+.log li+li{margin-top:5px}
+code{font:inherit;font-family:ui-monospace,Consolas,monospace}
+@media(max-width:850px){.layout{grid-template-columns:1fr}main{margin-top:26px}.workspace>.panel+.panel{margin-top:12px}}
+@media(max-width:480px){main{width:calc(100% - 22px)}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="mark">ВМСиС · Исследовательская работа Р10</div>
+<h1>RAID Lab</h1>
+<p class="sub">Сравните, как RAID 0, RAID 1 и RAID 5 хранят файл и переживают отказ диска.</p>
+</header>
+<div class="layout">
+<aside class="panel" aria-label="Настройки эксперимента">
+  <div class="section">
+    <h2>Уровень RAID</h2>
+    <div class="row modes" id="modes">
+      <button data-mode="0" aria-pressed="false">RAID 0</button>
+      <button data-mode="1" aria-pressed="false">RAID 1</button>
+      <button data-mode="5" aria-pressed="true">RAID 5</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><strong id="capacity"></strong><span class="small">полезная ёмкость</span></div>
+      <div class="metric"><strong id="tolerance"></strong><span class="small">допустимо отказов</span></div>
+    </div>
+    <p class="small" id="mode-note"></p>
+  </div>
+  <div class="section">
+    <h2>Исходный файл</h2>
+    <p class="file" id="file-name"></p>
+    <p class="small" id="file-info"></p>
+    <div class="row file-actions">
+      <label class="upload">Выбрать файл<input id="file" type="file"></label>
+      <button id="demo">Демо-файл</button>
+    </div>
+    <p class="small" style="margin-top:8px">От 1 байта до 1 МиБ. Обработка выполняется в браузере.</p>
+    <p class="small error" id="error" role="alert"></p>
+  </div>
+  <div class="section">
+    <h2>Как провести опыт</h2>
+    <p class="small" style="margin-top:8px">Отключите диск, проверьте чтение и нажмите «Заменить». Для сравнения повторите опыт с двумя отказами. Сброс создаёт новый массив из исходного файла.</p>
+  </div>
+</aside>
+<div class="workspace">
+  <section class="panel" aria-labelledby="array-title">
+    <div class="row between"><h2 id="array-title">Дисковый массив</h2><span id="status" class="status" role="status"></span></div>
+    <p class="small" style="margin-top:4px">4 диска одинаковой ёмкости · блок 256 байт · D — блок данных, P — чётность</p>
+    <div class="table-frame" tabindex="0" aria-label="Распределение блоков">
+      <table id="matrix" aria-label="Распределение блоков по дискам"></table>
+    </div>
+    <div class="row" aria-label="Обозначения">
+      <span class="key data">Данные</span><span class="key mirror">Копия</span><span class="key parity">Чётность XOR</span><span class="key padding">Заполнение нулями</span><span class="key failed">Недоступно</span>
+    </div>
+    <div class="row between pager">
+      <span class="small" id="range"></span>
+      <div class="row"><button id="prev" aria-label="Предыдущие полосы">Назад</button><button id="next" aria-label="Следующие полосы">Далее</button></div>
+    </div>
+  </section>
+  <section class="panel" aria-labelledby="experiment-title">
+    <div class="row between">
+      <h2 id="experiment-title">Проверка файла</h2>
+      <button id="reset">Сбросить опыт</button>
+    </div>
+    <p class="result" id="result" role="status"></p>
+    <div class="row"><button id="read" class="primary">Проверить чтение</button><button id="download" disabled>Скачать прочитанный файл</button></div>
+    <h3 style="margin-top:18px">Журнал событий</h3>
+    <ol class="log" id="log" aria-label="Последние события"></ol>
+  </section>
+</div>
+</div>
+</main>
+<script>
+const Raid = (() => {
+  const blockSize = 256;
+  const diskCount = 4;
+  const xor = parts => {
+    const result = new Uint8Array(blockSize);
+    for (const part of parts) {
+      for (let i = 0; i < blockSize; i++) result[i] ^= part[i];
+    }
+    return result;
+  };
+
+  function create(mode, bytes) {
+    const width = {0: 4, 1: 1, 5: 3}[mode];
+    if (!width || !bytes.length) throw new Error('Пустой файл или неизвестный уровень RAID.');
+    const total = Math.ceil(bytes.length / blockSize);
+    const layout = [];
+    const disks = Array.from({length: diskCount}, () => []);
+    for (let start = 0; start < total; start += width) {
+      const row = layout.length;
+      const parity = mode === 5 ? (diskCount - 1 - row % diskCount) : -1;
+      const parts = Array.from({length: width}, (_, offset) => {
+        const pos = (start + offset) * blockSize;
+        const part = new Uint8Array(blockSize);
+        part.set(bytes.subarray(pos, pos + blockSize));
+        return part;
+      });
+      const descriptors = [];
+      let next = 0;
+      for (let disk = 0; disk < diskCount; disk++) {
+        const offset = mode === 1 ? 0 : next;
+        const index = start + offset;
+        if (disk === parity) {
+          descriptors.push({kind: 'parity'});
+          disks[disk].push(xor(parts));
+        } else {
+          const unused = index >= total;
+          descriptors.push({kind: unused ? 'padding' : mode === 1 && disk > 0 ? 'mirror' : 'data', index});
+          disks[disk].push(parts[offset].slice());
+          next++;
+        }
+      }
+      layout.push(descriptors);
+    }
+    return {mode, width, total, length: bytes.length, layout, disks};
+  }
+
+  function fail(array, disk) {
+    array.disks[disk] = null;
+  }
+
+  function missing(array) {
+    return array.disks.reduce((count, disk) => count + Number(disk === null), 0);
+  }
+
+  function canRead(array) {
+    return missing(array) <= {0: 0, 1: 3, 5: 1}[array.mode];
+  }
+
+  function recoverBlock(array, row, disk) {
+    if (array.disks[disk]) return array.disks[disk][row];
+    if (!canRead(array)) return null;
+    const available = array.disks.filter(Boolean);
+    return array.mode === 1 ? available[0][row] : xor(available.map(member => member[row]));
+  }
+
+  function replace(array, disk) {
+    if (array.disks[disk] || !canRead(array)) return false;
+    array.disks[disk] = array.layout.map((_, row) => recoverBlock(array, row, disk).slice());
+    return true;
+  }
+
+  function read(array) {
+    if (!canRead(array)) return null;
+    const bytes = new Uint8Array(array.total * blockSize);
+    array.layout.forEach((stripe, row) => {
+      stripe.forEach((block, disk) => {
+        if (block.kind === 'data') bytes.set(recoverBlock(array, row, disk), block.index * blockSize);
+      });
+    });
+    return bytes.subarray(0, array.length);
+  }
+
+  function checksum(bytes) {
+    let crc = 0xffffffff;
+    for (const byte of bytes) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) {
+        crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+    }
+    return ((crc ^ 0xffffffff) >>> 0).toString(16).padStart(8, '0').toUpperCase();
+  }
+
+  const equal = (first, second) =>
+    first.length === second.length && first.every((byte, index) => byte === second[index]);
+  const demo = () => Uint8Array.from({length: 2271}, (_, index) =>
+    32 + ((index * 17 + Math.floor(index / 13) * 11) % 95));
+
+  return {create, fail, replace, read, canRead, missing, checksum, equal, demo, blockSize, diskCount};
+})();
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const configurations = {
+  0: ['100%', '0', 'Блоки распределяются между дисками. Каждый блок хранится в одном экземпляре.'],
+  1: ['25%', '3', 'В этой модели четыре диска образуют одно зеркало. Каждый хранит полную копию файла.'],
+  5: ['75%', '1', 'В каждой полосе три блока данных и один блок чётности. Позиция чётности меняется от полосы к полосе.']
+};
+const pageSize = 7;
+let mode = 5;
+let original = Raid.demo();
+let name = 'raid-demo.txt';
+let array, page, events, downloadedBytes, originalCrc;
+let uploadRequest = 0;
+
+function showResult(message, tone = '') {
+  $('result').textContent = message;
+  $('result').className = 'result ' + tone;
+}
+function addEvent(message) {
+  events.unshift(message);
+  $('log').replaceChildren(...events.slice(0, 5).map(event => {
+    const item = document.createElement('li');
+    item.textContent = event;
+    return item;
+  }));
+}
+function markUnread() {
+  downloadedBytes = null;
+  $('download').disabled = true;
+  showResult('Нажмите «Проверить чтение», чтобы собрать файл из доступных блоков.');
+}
+function start(reason) {
+  array = Raid.create(mode, original);
+  originalCrc = Raid.checksum(original);
+  page = 0;
+  events = [];
+  $('error').textContent = '';
+  $('file-name').textContent = name;
+  $('file-info').textContent = original.length.toLocaleString('ru-RU') + ' байт · CRC-32 ' + originalCrc;
+  for (const button of $('modes').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', Number(button.dataset.mode) === mode);
+  }
+  const [capacity, tolerance, note] = configurations[mode];
+  $('capacity').textContent = capacity;
+  $('tolerance').textContent = tolerance;
+  $('mode-note').textContent = note;
+  markUnread();
+  addEvent(reason);
+  render();
+}
+function render() {
+  const count = Raid.missing(array);
+  const writable = Raid.canRead(array);
+  $('status').className = 'status' + (count ? writable ? ' degraded' : ' down' : '');
+  $('status').textContent = count ? writable ? 'Отказов: ' + count + ' · чтение доступно' : 'Отказов: ' + count + ' · массив недоступен' : '4 из 4 дисков работают';
+  const from = page * pageSize;
+  const to = Math.min(from + pageSize, array.layout.length);
+  const header = array.disks.map((disk, i) => {
+    const button = disk
+      ? '<button class="danger" data-disk="' + i + '" aria-label="Отключить диск ' + (i + 1) + '">Отключить</button>'
+      : '<button class="replace" data-disk="' + i + '" aria-label="Заменить диск ' + (i + 1) + '"' +
+        (writable ? '' : ' disabled title="Недостаточно данных для восстановления"') + '>Заменить</button>';
+    return '<th scope="col">Диск ' + (i + 1) + '<br>' + button + '</th>';
+  }).join('');
+  const rows = array.layout.slice(from, to).map((stripe, offset) => {
+    const cells = stripe.map((block, i) => {
+      const label = {data:'D' + (block.index + 1), mirror:'D' + (block.index + 1), parity:'P' + (from + offset + 1), padding:'0'}[block.kind];
+      const hint = {data:'Данные', mirror:'Копия данных', parity:'Чётность XOR', padding:'Нулевое заполнение'}[block.kind];
+      return '<td class="' + block.kind + (array.disks[i] ? '' : ' failed') + '" title="' + hint + (array.disks[i] ? '' : ' · недоступно') + '">' + label + '</td>';
+    }).join('');
+    return '<tr><th scope="row">' + (from + offset + 1) + '</th>' + cells + '</tr>';
+  }).join('');
+  $('matrix').innerHTML = '<thead><tr><th scope="col">Полоса</th>' + header + '</tr></thead><tbody>' + rows + '</tbody>';
+  $('range').textContent = 'Полосы ' + (from + 1) + '–' + to + ' из ' + array.layout.length;
+  $('prev').disabled = page === 0;
+  $('next').disabled = to === array.layout.length;
+}
+
+$('modes').addEventListener('click', event => {
+  const button = event.target.closest('[data-mode]');
+  if (!button || Number(button.dataset.mode) === mode) return;
+  mode = Number(button.dataset.mode);
+  start('Создан новый массив RAID ' + mode + '.');
+});
+$('matrix').addEventListener('click', event => {
+  const button = event.target.closest('[data-disk]');
+  if (!button) return;
+  const disk = Number(button.dataset.disk);
+  if (array.disks[disk]) {
+    Raid.fail(array, disk);
+    addEvent('Диск ' + (disk + 1) + ' отключён.');
+  } else if (Raid.replace(array, disk)) {
+    addEvent('Диск ' + (disk + 1) + ' заменён. Восстановлено блоков: ' + array.layout.length + '.');
+  }
+  markUnread();
+  render();
+  const nextButton = $('matrix').querySelector('[data-disk="' + disk + '"]');
+  if (nextButton.disabled) $('read').focus();
+  else nextButton.focus();
+});
+$('read').addEventListener('click', () => {
+  const bytes = Raid.read(array);
+  if (!bytes) {
+    showResult('Файл недоступен. Для чтения недостаточно работающих дисков.', 'bad');
+    addEvent('Чтение завершилось неудачей.');
+    return;
+  }
+  const crc = Raid.checksum(bytes);
+  const valid = crc === originalCrc && Raid.equal(bytes, original);
+  showResult(valid ? 'Файл прочитан. CRC-32 ' + crc + ' и все байты совпали.' :
+    'Данные различаются. CRC-32 прочитанного файла: ' + crc + '.', valid ? 'good' : 'bad');
+  downloadedBytes = valid ? bytes : null;
+  $('download').disabled = !downloadedBytes;
+  addEvent(valid ? 'Чтение прошло успешно.' : 'Обнаружено различие в данных.');
+});
+$('download').addEventListener('click', () => {
+  if (!downloadedBytes) return;
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(new Blob([downloadedBytes]));
+  link.href = url;
+  link.download = 'read-' + name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+});
+$('reset').addEventListener('click', () => start('Опыт сброшен. RAID ' + mode + ' создан заново.'));
+$('file').addEventListener('change', async event => {
+  const request = ++uploadRequest;
+  const input = event.target.files[0];
+  event.target.value = '';
+  if (!input) return;
+  if (input.size < 1 || input.size > 1048576) {
+    $('error').textContent = 'Выберите файл размером от 1 байта до 1 МиБ.';
+    return;
+  }
+  try {
+    const data = await input.arrayBuffer();
+    if (request !== uploadRequest) return;
+    original = new Uint8Array(data);
+    name = input.name;
+    start('Файл загружен. Создан RAID ' + mode + '.');
+  } catch {
+    if (request === uploadRequest) $('error').textContent = 'Не удалось прочитать выбранный файл.';
+  }
+});
+$('demo').addEventListener('click', () => {
+  uploadRequest++;
+  original = Raid.demo();
+  name = 'raid-demo.txt';
+  start('Загружен демонстрационный файл. Создан RAID ' + mode + '.');
+});
+$('prev').addEventListener('click', () => { page--; render(); });
+$('next').addEventListener('click', () => { page++; render(); });
+start('Загружен демонстрационный файл. Создан RAID 5.');
+</script>
+</body>
+</html>
